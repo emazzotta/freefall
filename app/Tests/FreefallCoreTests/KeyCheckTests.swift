@@ -94,6 +94,15 @@ import Testing
         #expect(KeyCheck.vendor(provider: "OpenRouter") == "openrouter")
     }
 
+    @Test func shouldCheckAnUnslothOrMagnitudeKeyAgainstTheServerOnThisMac() {
+        let unsloth = KeyCheck.request(provider: "Unsloth", key: "local-test-key")
+        #expect(unsloth?.url?.absoluteString == "http://localhost:8888/v1/models")
+        #expect(unsloth?.value(forHTTPHeaderField: "Authorization") == "Bearer local-test-key")
+        #expect(KeyCheck.request(provider: "Magnitude", key: "k")?.url?.absoluteString
+            == "http://localhost:10100/inference/v1/models")
+        #expect(KeyCheck.vendor(provider: "Unsloth") == "unsloth")
+    }
+
     @Test func theBaseURLIsReadLikeTheBrainReadsIt() {
         let config = """
         [base_urls]

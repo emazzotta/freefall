@@ -20,6 +20,8 @@ extension OnboardingView {
 
     var chosen: BrainLaunch.Provider { BrainLaunch.provider(named: state.provider) }
     var hasKey: Bool { chosen.keyAccount.map { state.keyIsSaved($0) } ?? true }
+    var keySlot: String? { chosen.keyAccount ?? chosen.optionalKeyAccount }
+    var keySlotSaved: Bool { keySlot.map { state.keyIsSaved($0) } ?? false }
 
     var checkingAccounts: Bool { state.agentAccounts.isEmpty || state.agentAccounts.values.contains(.checking) }
     var signedInCLIs: [AgentCLI] { AgentAccounts.signedIn(state.agentAccounts) }
@@ -228,9 +230,6 @@ extension OnboardingView {
                         if state.provider == "Local" {
                             Text(BrainLaunch.localPullHint(model: state.model))
                                 .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
-                        } else if chosen.keyAccount == nil {
-                            Text(chosen.keyHint)
-                                .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
                         } else {
                             keyRow
                         }
@@ -250,9 +249,9 @@ extension OnboardingView {
     }
 
     @ViewBuilder var keyRow: some View {
-        if let account = chosen.keyAccount {
+        if let account = keySlot {
             HStack(spacing: 10) {
-                if hasKey && !keyDraft.replacing {
+                if keySlotSaved && !keyDraft.replacing {
                     OBStatusTag(on: true, onText: keyCheck == .done(.notVerified) ? "Key saved, not verified" : "Key saved in Keychain")
                     Button("Replace") { keyDraft.beginReplacement(); keyCheck = .idle }.buttonStyle(OBTextButton(accent: true))
                         .obControl("Replace key", hint: "Paste a new \(chosen.name) key")
@@ -282,7 +281,7 @@ extension OnboardingView {
                     if (verdict == .unreachable || verdict == .refused) && keyDraft.canSave {
                         Button("Save without checking") {
                             saveKey()
-                            if hasKey { keyCheck = .done(.notVerified) }
+                            if keySlotSaved { keyCheck = .done(.notVerified) }
                         }
                         .buttonStyle(OBTextButton(accent: true))
                             .obControl("Save without checking", hint: "Saves the key to the login Keychain without asking \(chosen.name)")
@@ -293,7 +292,9 @@ extension OnboardingView {
                 Label("Could not save to Keychain. Try again.", systemImage: "exclamationmark.triangle.fill")
                     .font(.callout).foregroundStyle(OB.ink)
             }
-            Text("Get one at \(chosen.keyHint). Kept as \(account) in your login Keychain.")
+            Text(chosen.keyAccount == nil
+                 ? "\(chosen.keyHint). Kept as \(account) in your login Keychain."
+                 : "Get one at \(chosen.keyHint). Kept as \(account) in your login Keychain.")
                 .font(.callout).foregroundStyle(OB.ink2)
         }
     }
@@ -318,7 +319,7 @@ extension OnboardingView {
     /// screenshot), then saves it. A refused key is not saved; with no answer
     /// the user may save it anyway.
     func checkAndSaveKey() {
-        guard chosen.keyAccount != nil, keyDraft.canSave, keyCheck != .checking else { return }
+        guard keySlot != nil, keyDraft.canSave, keyCheck != .checking else { return }
         let provider = chosen.name, key = keyDraft.value
         keyCheck = .checking
         Task { @MainActor in
@@ -334,7 +335,7 @@ extension OnboardingView {
     }
 
     func saveKey() {
-        guard let account = chosen.keyAccount else { return }
+        guard let account = keySlot else { return }
         if keyDraft.save(using: { KeychainStore.save($0, account: account) }) {
             state.keySaved(account: account)
         }
