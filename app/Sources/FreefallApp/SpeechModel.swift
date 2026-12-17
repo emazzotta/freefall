@@ -90,7 +90,7 @@ final class SpeechModels: ObservableObject {
         func onMain(_ f: @escaping () -> Void) {
             DispatchQueue.main.async { [weak self] in if self?.process === p { f() } }
         }
-        DispatchQueue.global().async {
+        DispatchQueue.global().async { [self] in
             var ok = false
             if (try? p.run()) != nil {
                 var buffer = Data()
