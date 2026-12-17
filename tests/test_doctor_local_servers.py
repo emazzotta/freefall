@@ -18,6 +18,10 @@ def test_local_servers_requires_200_openai_json_and_skips_loopback_proxy(monkeyp
             return httpx.Response(403, text="proxy denied")
         if port == 8000:
             return httpx.Response(200, text="<html>not an openai server</html>")
+        if port == 8888 and request.url.path == "/v1/models":
+            return httpx.Response(200, json={"object": "list", "data": [{"id": "qwen"}, {"id": "gemma"}]})
+        if port == 10100 and request.url.path == "/inference/v1/models":
+            return httpx.Response(200, json={"object": "list", "data": [{"id": "qwen"}]})
         raise AssertionError(f"unexpected port {port}")
 
     cfg = Config()
@@ -25,6 +29,8 @@ def test_local_servers_requires_200_openai_json_and_skips_loopback_proxy(monkeyp
     assert status["ollama"] == f"reachable at {cfg.base_url('ollama')} (1 models)"
     assert status["lmstudio"] == f"HTTP 403 ({cfg.base_url('lmstudio')})"
     assert status["vllm"] == f"unexpected response ({cfg.base_url('vllm')})"
+    assert status["unsloth"] == f"reachable at {cfg.base_url('unsloth')} (2 models)"
+    assert status["magnitude"] == f"reachable at {cfg.base_url('magnitude')} (1 models)"
 
 
 def test_local_servers_loopback_does_not_hit_proxy(monkeypatch):

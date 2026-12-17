@@ -482,14 +482,14 @@ def test_cache_dates_are_utc():
 
 
 def test_reasoning_effort_is_off_unless_configured():
-    for spec in ("openai-compatible:m", "lmstudio:m", "vllm:m"):
+    for spec in ("openai-compatible:m", "lmstudio:m", "vllm:m", "unsloth:m", "magnitude:m"):
         body = get_provider(spec, Config()).payload([Message("user", "hi")], [], 10)
         assert "reasoning_effort" not in body, spec
 
 
 def test_reasoning_effort_reaches_openai_compatible_servers():
     cfg = Config(reasoning_effort=" none ")
-    for spec in ("openai-compatible:Qwen3.8-Flash-Next-MLX-4bit", "lmstudio:m", "vllm:m"):
+    for spec in ("openai-compatible:Qwen3.8-Flash-Next-MLX-4bit", "lmstudio:m", "vllm:m", "unsloth:m", "magnitude:m"):
         body = get_provider(spec, cfg).payload([Message("user", "hi")], [], 10)
         assert body["reasoning_effort"] == "none" and "think" not in body, spec
 
