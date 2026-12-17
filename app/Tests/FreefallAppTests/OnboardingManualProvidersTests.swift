@@ -26,3 +26,9 @@ import Testing
         #expect(known.contains(choice.value), "\(choice.value) is not in BrainLaunch.providers")
     }
 }
+
+@MainActor
+@Test func shouldOfferUnslothAndMagnitudeInConfigureManually() {
+    let offered = Set(OnboardingView.manualProviders.map(\.value))
+    #expect(offered.isSuperset(of: ["Unsloth", "Magnitude"]))
+}
