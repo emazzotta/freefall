@@ -1,9 +1,12 @@
 """Unsloth and Magnitude: OpenAI-compatible servers on this Mac, each with its own optional key."""
 
+import re
+from pathlib import Path
+
 import pytest
 
 from freefall import providers
-from freefall.cli import _key_vendor
+from freefall.cli import APP_PROVIDERS, _key_vendor
 from freefall.config import Config
 
 KEYS = ("UNSLOTH_API_KEY", "MAGNITUDE_API_KEY", "OPENAI_COMPATIBLE_API_KEY")
@@ -48,3 +51,10 @@ def test_should_send_no_key_meant_for_another_server(env, vendor, key_env):
 @pytest.mark.parametrize("vendor", ["unsloth", "magnitude"])
 def test_should_need_no_key_to_start(vendor):
     assert _key_vendor(f"{vendor}:qwen") is None
+
+
+def test_should_know_every_provider_name_the_app_offers():
+    swift = (Path(__file__).parents[1] / "app/Sources/FreefallCore/BrainLaunch.swift").read_text()
+    offered = re.findall(r'Provider\(name: "([^"]+)", vendor: "([^"]+)"', swift)
+
+    assert {name.lower(): vendor for name, vendor in offered}.items() <= APP_PROVIDERS.items()

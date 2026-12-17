@@ -403,6 +403,8 @@ APP_PROVIDERS = {
     "vercel": "vercel",
     "vercel ai gateway": "vercel",
     "local": "ollama",
+    "unsloth": "unsloth",
+    "magnitude": "magnitude",
     "demo": "fake",
 }
 # Set by Freefall.app on the brain it starts: the key env var names it supplied

@@ -185,6 +185,16 @@ import Testing
 
     /// The Local model stays "on this Mac" only when Ollama listens on a
     /// loopback address; any other host is named.
+    @Test func shouldNameUnslothAndMagnitudeOnlyOffThisMac() {
+        #expect(Disclosure.recipient(spec: "unsloth:m", baseURL: { _ in "http://localhost:8888/v1" }) == nil)
+        #expect(Disclosure.recipient(spec: "magnitude:m") == nil)
+        #expect(Disclosure.recipient(spec: "unsloth:m", baseURL: { _ in "http://gpu-box.lan:8888/v1" })
+            == "the Unsloth server at gpu-box.lan")
+        #expect(Disclosure.recipient(spec: "magnitude:m", baseURL: { _ in "https://gpu-box.lan/inference/v1" })
+            == "the Magnitude server at gpu-box.lan")
+        #expect(Disclosure.recipients(provider: "Magnitude", liveProvider: nil, openAIKey: false).isEmpty)
+    }
+
     @Test func nonLoopbackOllamaIsNotThisMac() {
         #expect(Disclosure.recipients(provider: "Local", liveProvider: nil, openAIKey: false).isEmpty)
         for url in ["http://localhost:11434/v1", "http://127.0.0.1:11434/v1", "http://[::1]:11434/v1"] {

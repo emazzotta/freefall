@@ -12,6 +12,7 @@ public enum BrainLaunch {
         public let keyAccount: String?  // Keychain account = env var name
         public let defaultModel: String
         public let keyHint: String  // where to get a key, plain words
+        public var optionalKeyAccount: String? = nil
         /// Replays a fixed script without looking at the screen: dry run only.
         public var scripted: Bool { vendor == "fake" }
     }
@@ -53,6 +54,14 @@ public enum BrainLaunch {
                  defaultModel: "deepseek-flash", keyHint: "platform.deepseek.com/api_keys"),
         Provider(name: "Local", vendor: "ollama", keyAccount: nil,
                  defaultModel: "qwen3-vl:4b-instruct", keyHint: "Runs on this Mac with Ollama, no key needed"),
+        Provider(name: "Unsloth", vendor: "unsloth", keyAccount: nil,
+                 defaultModel: "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M",
+                 keyHint: "Runs on this Mac with Unsloth (port 8888), a key is optional",
+                 optionalKeyAccount: "UNSLOTH_API_KEY"),
+        Provider(name: "Magnitude", vendor: "magnitude", keyAccount: nil,
+                 defaultModel: "hf:unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+                 keyHint: "Runs on this Mac with Magnitude (port 10100), a key is optional",
+                 optionalKeyAccount: "MAGNITUDE_API_KEY"),
         Provider(name: ChatGPTPlan.providerName, vendor: "chatgpt", keyAccount: nil,
                  defaultModel: "default", keyHint: "Uses your own Codex CLI (codex login), no API key"),
         Provider(name: "Demo", vendor: "fake", keyAccount: nil,
@@ -60,7 +69,9 @@ public enum BrainLaunch {
     ]
 
     /// Every Keychain account the app can store (Settings > Models > API keys).
-    public static var keyAccounts: [String] { providers.compactMap(\.keyAccount) }
+    public static var keyAccounts: [String] {
+        providers.flatMap { [$0.keyAccount, $0.optionalKeyAccount].compactMap { $0 } }
+    }
 
     /// The accounts handed to the brain the app starts: the selected
     /// provider's key, the Live model's key, and the OpenAI key, which the
@@ -73,7 +84,9 @@ public enum BrainLaunch {
                        "openai-realtime": "OPENAI_API_KEY", "realtime": "OPENAI_API_KEY",
                        "openai": "OPENAI_API_KEY"][liveVendor]
         var out: [String] = []
-        for a in [provider(named: name).keyAccount, liveKey, "OPENAI_API_KEY"].compactMap({ $0 }) where !out.contains(a) {
+        let p = provider(named: name)
+        let wanted = [p.keyAccount, p.optionalKeyAccount, liveKey, "OPENAI_API_KEY"].compactMap { $0 }
+        for a in wanted where !out.contains(a) {
             out.append(a)
         }
         return out
@@ -266,7 +279,7 @@ public enum BrainLaunch {
     /// another provider than the one selected now.
     public static func everyKeyAccount(stored: [String]) -> [String] {
         var out: [String] = []
-        let known = providers.compactMap(\.keyAccount) + ["GEMINI_API_KEY", "OPENAI_API_KEY"]
+        let known = keyAccounts + ["GEMINI_API_KEY", "OPENAI_API_KEY"]
         for a in known + stored where !a.isEmpty && !out.contains(a) { out.append(a) }
         return out
     }
