@@ -18,6 +18,7 @@ OLLAMA_PORT = 11434
 # reads `think`. Ollama ignores fields it does not know, so both are sent and
 # whichever this Ollama version reads takes effect.
 OLLAMA_THINK_OFF = {"reasoning_effort": "none", "think": False}
+THINK_OFF_VENDORS = frozenset({"unsloth", "magnitude"})
 
 
 def build_payload(model: str, messages: list[Message], images: Sequence[Frame], max_tokens: int) -> dict:
@@ -141,5 +142,5 @@ def create(model: str, config, vendor: str = "openai-compatible") -> OpenAICompa
         base_url,
         vendor=vendor,
         think_off=think_off,
-        reasoning_effort=config.reasoning_effort,
+        reasoning_effort=config.reasoning_effort or ("none" if vendor in THINK_OFF_VENDORS else ""),
     )

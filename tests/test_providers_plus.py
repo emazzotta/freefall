@@ -482,9 +482,17 @@ def test_cache_dates_are_utc():
 
 
 def test_reasoning_effort_is_off_unless_configured():
-    for spec in ("openai-compatible:m", "lmstudio:m", "vllm:m", "unsloth:m", "magnitude:m"):
+    for spec in ("openai-compatible:m", "lmstudio:m", "vllm:m"):
         body = get_provider(spec, Config()).payload([Message("user", "hi")], [], 10)
         assert "reasoning_effort" not in body, spec
+
+
+def test_should_turn_thinking_off_on_unsloth_and_magnitude_unless_configured():
+    for spec in ("unsloth:unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M", "magnitude:m"):
+        body = get_provider(spec, Config()).payload([Message("user", "hi")], [], 10)
+        assert body["reasoning_effort"] == "none" and "think" not in body, spec
+        body = get_provider(spec, Config(reasoning_effort="low")).payload([Message("user", "hi")], [], 10)
+        assert body["reasoning_effort"] == "low", spec
 
 
 def test_reasoning_effort_reaches_openai_compatible_servers():
